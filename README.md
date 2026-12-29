@@ -102,12 +102,29 @@ If something went wrong, see [If the install doesn't work](#if-the-install-doesn
 ## Updates
 
 The agent updates itself. When you update the integration, each agent downloads the same version from this repository's releases within a few minutes and restarts.
+
 - **If an update doesn't work:** when the new version keeps crashing, the agent switches back to the version it had before and waits for the next one.
 - **If you install an older version of the integration:** the agents keep the newer version they have.
 
 Agents from version 0.1.0 can't do this yet. Download the new version and run its `install` command once. It keeps the address, so `--url` isn't needed.
 
-To update an agent by hand instead, run `sudo gpu-usage-agent install --auto-update=false` on that computer. On Windows, see [Agent commands](#agent-commands).
+### Turn automatic updates off
+
+Run this on the computer that has the agent, not in Home Assistant. The agent keeps its address and other settings.
+
+**Linux and Mac**, in a terminal:
+
+```
+sudo gpu-usage-agent install --auto-update=false
+```
+
+**Windows**, in PowerShell as administrator:
+
+```
+& "C:\Program Files\GPU Usage Agent\gpu-usage-agent.exe" install --auto-update=false
+```
+
+To update that agent later, [download the new version](#3-download-the-agent) and run its `install` command. The address isn't needed again. To turn automatic updates back on, run the command above with `--auto-update=true`.
 
 ### Betas
 
