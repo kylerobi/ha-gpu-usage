@@ -5,6 +5,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_WEBHOOK_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
+from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN
 from .hub import Hub, store
@@ -16,7 +17,8 @@ PLATFORMS = [Platform.SENSOR]
 
 async def async_setup_entry(hass: HomeAssistant, entry: GpuUsageConfigEntry) -> bool:
     """Start receiving reports."""
-    hub = Hub(hass, entry)
+    integration = await async_get_integration(hass, DOMAIN)
+    hub = Hub(hass, entry, str(integration.version))
     await hub.async_load()
     entry.runtime_data = hub
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

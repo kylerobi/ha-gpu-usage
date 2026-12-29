@@ -21,7 +21,7 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
 	<string>` + label + `</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>` + binaryPath + `</string>
+		<string>` + programPath + `</string>
 		<string>run</string>
 	</array>
 	<key>RunAtLoad</key>
@@ -37,6 +37,7 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
 `
 
 func configPath() string { return "/usr/local/etc/gpu-usage-agent/config.json" }
+func statePath() string  { return "/usr/local/etc/gpu-usage-agent/update.json" }
 
 func installService(c Config) error {
 	if err := saveConfig(c); err != nil {
@@ -46,7 +47,7 @@ func installService(c Config) error {
 		return err
 	}
 	// Downloads are marked, and macOS won't start a marked program by itself
-	exec.Command("/usr/bin/xattr", "-d", "com.apple.quarantine", binaryPath).Run()
+	exec.Command("/usr/bin/xattr", "-d", "com.apple.quarantine", programPath).Run()
 	if err := os.WriteFile(plistPath, []byte(plist), 0o644); err != nil {
 		return err
 	}
@@ -64,7 +65,7 @@ func installService(c Config) error {
 
 func removeService() error {
 	command("/bin/launchctl", "bootout", "system/"+label)
-	if err := removeFiles(plistPath, configPath(), binaryPath, logPath); err != nil {
+	if err := removeFiles(append(updateFiles(), plistPath, configPath(), programPath, logPath)...); err != nil {
 		return err
 	}
 	os.Remove(filepath.Dir(configPath()))

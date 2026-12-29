@@ -21,6 +21,7 @@ const serviceName = "GPUUsageAgent"
 
 func dataDir() string    { return filepath.Join(os.Getenv("ProgramData"), "GPU Usage Agent") }
 func configPath() string { return filepath.Join(dataDir(), "config.json") }
+func statePath() string  { return filepath.Join(dataDir(), "update.json") }
 func logPath() string    { return filepath.Join(dataDir(), "agent.log") }
 func binaryPath() string {
 	return filepath.Join(os.Getenv("ProgramFiles"), "GPU Usage Agent", "gpu-usage-agent.exe")
@@ -131,7 +132,7 @@ func removeService() error {
 			return err
 		}
 	}
-	for _, path := range []string{configPath(), logPath(), dataDir()} {
+	for _, path := range append(updateFiles(), configPath(), logPath(), dataDir()) {
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}

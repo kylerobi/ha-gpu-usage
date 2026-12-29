@@ -73,7 +73,13 @@ On a Mac, if macOS says that it can't check the agent, run `xattr -d com.apple.q
 | `install --interval 5` | sets the seconds between reports, 2 to 300. The default is 10. |
 | `uninstall` | removes the agent and its settings |
 
-To update the agent, download the new version and run its `install` command again. It keeps the address, so `--url` isn't needed.
+### Updates
+
+The agent updates itself. When you update the integration, each agent downloads the same version from this repository's releases within a few minutes and restarts. Agents never go back to an older version. If a new version keeps stopping, the agent returns to the previous one.
+
+Agents from version 0.1.0 can't do this yet. Download the new version and run its `install` command once. It keeps the address, so `--url` isn't needed.
+
+To update an agent by hand instead, run `install --auto-update=false` on that computer.
 
 ### Betas
 
@@ -90,7 +96,7 @@ Sensors become unavailable when a computer is off, asleep or away.
 
 ## Privacy
 
-The agent sends the computer's name, its system, the GPUs' names and their usage to your Home Assistant, and nothing anywhere else. The address in the install command works like a password, so keep it private.
+The agent sends the computer's name, its system, the GPUs' names and their usage to your Home Assistant, and nothing anywhere else. To update itself, it downloads the new version from GitHub. The address in the install command works like a password, so keep it private.
 
 ## Build the agent
 

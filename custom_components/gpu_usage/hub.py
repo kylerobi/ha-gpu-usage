@@ -69,10 +69,13 @@ class Computer:
 class Hub:
     """All computers that report to this Home Assistant."""
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(
+        self, hass: HomeAssistant, entry: ConfigEntry, version: str
+    ) -> None:
         """Start without computers."""
         self.hass = hass
         self.entry = entry
+        self.version = version
         self.computers: dict[str, Computer] = {}
         self.add_gpu: Callable[[str, str], None] | None = None
         self._listeners: dict[tuple[str, str], CALLBACK_TYPE] = {}
@@ -132,7 +135,8 @@ class Hub:
         ):
             return json_response({"ok": False}, status=HTTPStatus.INSUFFICIENT_STORAGE)
         self.async_update(report)
-        return json_response({"ok": True})
+        # Agents update themselves to this version if theirs is older
+        return json_response({"ok": True, "version": self.version})
 
     @callback
     def async_update(self, report: dict[str, Any]) -> None:

@@ -3,6 +3,7 @@
 Home Assistant custom integration (`custom_components/gpu_usage/`) with one usage sensor per GPU, and the agent (`agent/`, Go) that runs on Linux, Windows and Mac computers and reports to it. Needs Home Assistant 2026.12 or newer. See README.md for setup and behaviour.
 
 - The agent posts JSON to a local-only webhook. `hub.py` checks and stores the reports, `sensor.py` shows them. The two are updated separately, so a report must keep working with older and newer versions of the other side.
+- The answer to a report has the integration's version, and older agents update to it from this repository's releases (`agent/update.go`). The file names in `scripts/build.sh` and `releaseFile` must match, and renaming them breaks updates for installed agents.
 - The webhook address works like a password: keep it out of logs and error messages.
 - Usage is the GPU's busiest engine on every system. A GPU that can't be read is `null`, never 0.
 - `gpu_linux.go`, `gpu_windows.go` and `gpu_darwin.go` read the GPUs. The parsing lives in files that build everywhere, so `go test .` covers it on any system. Run `go vet .` with `GOOS` set to `linux`, `windows` and `darwin`.

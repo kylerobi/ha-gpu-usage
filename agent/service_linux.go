@@ -15,11 +15,13 @@ Wants=network-online.target
 After=network-online.target
 
 [Service]
-ExecStart=` + binaryPath + ` run
+ExecStart=` + programPath + ` run
 Restart=always
 RestartSec=10
 NoNewPrivileges=yes
 ProtectSystem=full
+ReadWritePaths=/usr/local/bin
+StateDirectory=gpu-usage-agent
 ProtectHome=yes
 PrivateTmp=yes
 
@@ -28,6 +30,7 @@ WantedBy=multi-user.target
 `
 
 func configPath() string { return "/etc/gpu-usage-agent/config.json" }
+func statePath() string  { return "/var/lib/gpu-usage-agent/update.json" }
 
 func installService(c Config) error {
 	if _, err := os.Stat("/run/systemd/system"); err != nil {
@@ -57,10 +60,11 @@ func removeService() error {
 			return err
 		}
 	}
-	if err := removeFiles(unitPath, configPath(), binaryPath); err != nil {
+	if err := removeFiles(append(updateFiles(), unitPath, configPath(), programPath)...); err != nil {
 		return err
 	}
 	os.Remove(filepath.Dir(configPath()))
+	os.Remove(filepath.Dir(statePath()))
 	command("systemctl", "daemon-reload")
 	return nil
 }

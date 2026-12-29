@@ -14,6 +14,7 @@ type Config struct {
 	URL      string `json:"url"`
 	HostID   string `json:"host_id"`
 	Interval int    `json:"interval"`
+	NoUpdate bool   `json:"no_update,omitempty"`
 }
 
 func loadConfig() (Config, error) {
