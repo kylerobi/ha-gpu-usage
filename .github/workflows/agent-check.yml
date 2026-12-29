@@ -29,31 +29,43 @@ jobs:
       - run: go build -o gpu-usage-agent.exe . && go test .
       - name: Read the GPUs
         run: ./gpu-usage-agent.exe check || echo "check failed"
-      - name: Install, report and uninstall
+      - name: Install, report, update and uninstall
         run: |
-          cat > ../server.py <<'PY'
+          case "$RUNNER_OS" in
+            Windows) admin= file=gpu-usage-agent-windows.zip exe=gpu-usage-agent.exe ;;
+            *) admin=sudo file=gpu-usage-agent-mac-apple-silicon.zip exe=gpu-usage-agent ;;
+          esac
+          # Two versions that update from the server below instead of GitHub
+          mkdir -p ../lab/v0.0.2
+          for v in 0.0.1 0.0.2; do
+            go build -ldflags "-X main.version=$v -X main.releases=http://127.0.0.1:8999" -o "../lab/$v/$exe" .
+          done
+          cd ../lab
+          python3 -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED).write(sys.argv[2], sys.argv[3])" "v0.0.2/$file" "0.0.2/$exe" "$exe"
+          cat > server.py <<'PY'
           import http.server
-          class Handler(http.server.BaseHTTPRequestHandler):
+          class Handler(http.server.SimpleHTTPRequestHandler):
               def do_POST(self):
                   body = self.rfile.read(int(self.headers["Content-Length"]))
                   with open("reports.txt", "ab") as f:
                       f.write(body + b"\n")
                   self.send_response(200)
                   self.end_headers()
-                  self.wfile.write(b'{"ok":true}')
+                  self.wfile.write(b'{"ok":true,"version":"0.0.2"}')
               def log_message(self, *args):
                   pass
-          http.server.HTTPServer(("127.0.0.1", 8999), Handler).serve_forever()
+          http.server.ThreadingHTTPServer(("127.0.0.1", 8999), Handler).serve_forever()
           PY
-          python3 ../server.py &
+          python3 server.py &
           server=$!
           sleep 3
-          admin=sudo
-          [ "$RUNNER_OS" = Windows ] && admin=
-          $admin ./gpu-usage-agent.exe install --url http://127.0.0.1:8999/api/webhook/test --interval 2
-          sleep 8
-          $admin ./gpu-usage-agent.exe uninstall
+          $admin "0.0.1/$exe" install --url http://127.0.0.1:8999/api/webhook/test --interval 2
+          for i in $(seq 40); do
+            sleep 3
+            grep -q '"agent":"0.0.2"' reports.txt && break
+          done
+          $admin "0.0.1/$exe" uninstall
           kill $server
-          cat reports.txt
-          # One report comes from the install command, the rest from the service
-          [ "$(wc -l < reports.txt)" -ge 3 ]
+          sort reports.txt | uniq -c
+          grep -q '"agent":"0.0.1"' reports.txt
+          grep -q '"agent":"0.0.2"' reports.txt

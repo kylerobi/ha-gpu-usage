@@ -31,14 +31,15 @@ var client = &http.Client{
 }
 
 // send never puts the address in an error, because it works like a password.
-func send(ctx context.Context, address string, report Report) error {
+// It returns the version that Home Assistant wants the agent to have, if it says.
+func send(ctx context.Context, address string, report Report) (string, error) {
 	body, err := json.Marshal(report)
 	if err != nil {
-		return err
+		return "", err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address, bytes.NewReader(body))
 	if err != nil {
-		return errors.New("the address isn't valid")
+		return "", errors.New("the address isn't valid")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
@@ -47,24 +48,25 @@ func send(ctx context.Context, address string, report Report) error {
 		if errors.As(err, &u) {
 			err = u.Err
 		}
-		return fmt.Errorf("can't reach Home Assistant: %w", err)
+		return "", fmt.Errorf("can't reach Home Assistant: %w", err)
 	}
 	defer resp.Body.Close()
 	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
-		return errors.New("the address redirects somewhere else. If Home Assistant uses HTTPS, start the address with https://")
+		return "", errors.New("the address redirects somewhere else. If Home Assistant uses HTTPS, start the address with https://")
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("Home Assistant answered with %s", resp.Status)
+		return "", fmt.Errorf("Home Assistant answered with %s", resp.Status)
 	}
 	// Home Assistant also answers 200 to addresses it doesn't know
 	var result struct {
-		OK bool `json:"ok"`
+		OK      bool   `json:"ok"`
+		Version string `json:"version"`
 	}
 	if json.Unmarshal(answer, &result) != nil || !result.OK {
-		return errors.New("Home Assistant doesn't accept this address. Check that GPU Usage is set up there, that the address is complete, and that this computer is on the same network")
+		return "", errors.New("Home Assistant doesn't accept this address. Check that GPU Usage is set up there, that the address is complete, and that this computer is on the same network")
 	}
-	return nil
+	return result.Version, nil
 }
 
 func checkAddress(address string) (string, error) {

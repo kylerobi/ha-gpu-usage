@@ -13,7 +13,9 @@ import (
 	"strings"
 )
 
-const binaryPath = "/usr/local/bin/gpu-usage-agent"
+const programPath = "/usr/local/bin/gpu-usage-agent"
+
+func binaryPath() string { return programPath }
 
 func needAdmin() error {
 	if os.Geteuid() != 0 {
@@ -32,7 +34,7 @@ func copyBinary() error {
 	if err != nil {
 		return err
 	}
-	if self, err = filepath.EvalSymlinks(self); err != nil || self == binaryPath {
+	if self, err = filepath.EvalSymlinks(self); err != nil || self == programPath {
 		return err
 	}
 	in, err := os.Open(self)
@@ -40,11 +42,11 @@ func copyBinary() error {
 		return err
 	}
 	defer in.Close()
-	if err := os.MkdirAll(filepath.Dir(binaryPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(programPath), 0o755); err != nil {
 		return err
 	}
 	// A running program can't be overwritten, but it can be replaced
-	temp := binaryPath + ".new"
+	temp := programPath + ".new"
 	os.Remove(temp)
 	out, err := os.OpenFile(temp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
 	if err != nil {
@@ -55,7 +57,7 @@ func copyBinary() error {
 		os.Remove(temp)
 		return err
 	}
-	return os.Rename(temp, binaryPath)
+	return os.Rename(temp, programPath)
 }
 
 func command(name string, args ...string) error {

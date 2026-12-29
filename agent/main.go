@@ -32,6 +32,7 @@ const usage = `GPU Usage agent %s
 
 Options for install:
   --interval SECONDS   time between reports, %d to %d (default %d)
+  --auto-update=false  don't update the agent together with the integration
   --force              install even if Home Assistant can't be reached now
 `
 
@@ -60,6 +61,10 @@ func main() {
 	default:
 		fmt.Printf(usage, version, minInterval, maxInterval, defaultInterval)
 		os.Exit(2)
+	}
+	if errors.Is(err, errRestart) {
+		log.Print(err)
+		os.Exit(0) // the system starts it again
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
@@ -114,6 +119,7 @@ func install(args []string) error {
 	address := flags.String("url", "", "address from the GPU Usage integration")
 	interval := flags.Int("interval", 0, "seconds between reports")
 	force := flags.Bool("force", false, "install even if Home Assistant can't be reached")
+	autoUpdate := flags.Bool("auto-update", true, "update the agent together with the integration")
 	flags.Parse(args)
 	if flags.NArg() > 0 {
 		return fmt.Errorf("unexpected %q", flags.Arg(0))
@@ -135,6 +141,11 @@ func install(args []string) error {
 	if c.URL, err = checkAddress(c.URL); err != nil {
 		return err
 	}
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "auto-update" {
+			c.NoUpdate = !*autoUpdate
+		}
+	})
 	if c.HostID == "" {
 		c.HostID = newHostID()
 	}
@@ -151,11 +162,14 @@ func install(args []string) error {
 		fmt.Println("Problem reading the GPUs:", err)
 	}
 	printGPUs(gpus)
-	if err := send(context.Background(), c.URL, newReport(c, gpus)); err != nil {
+	if _, err := send(context.Background(), c.URL, newReport(c, gpus)); err != nil {
 		if !*force {
 			return fmt.Errorf("%w\nNothing was installed. Add --force to install anyway", err)
 		}
 		fmt.Println("Warning:", err)
+	}
+	for _, path := range updateFiles() {
+		os.Remove(path) // an earlier update doesn't matter anymore
 	}
 	if err := installService(c); err != nil {
 		return err
@@ -171,6 +185,14 @@ func runAgent(ctx context.Context) error {
 		return err
 	}
 	log.Printf("GPU Usage agent %s started, reporting every %d seconds", version, c.Interval)
+	updates := newUpdater()
+	if err := updates.started(); err != nil {
+		if errors.Is(err, errRestart) {
+			return err
+		}
+		log.Print("Updates: ", err)
+	}
+	start := time.Now()
 	reader := newReader()
 	var lastRead, lastSend string
 	note := func(last *string, what string, err error) {
@@ -204,11 +226,22 @@ func runAgent(ctx context.Context) error {
 			return nil
 		}
 		note(&lastRead, "Reading GPUs", err)
-		err = send(ctx, c.URL, newReport(c, gpus))
+		wanted, err := send(ctx, c.URL, newReport(c, gpus))
 		if ctx.Err() != nil {
 			return nil
 		}
 		note(&lastSend, "Sending", err)
+		// Long enough to notice a version that stops soon after it starts
+		if time.Since(start) > time.Minute {
+			updates.confirm()
+			if !c.NoUpdate {
+				if err := updates.update(ctx, wanted); errors.Is(err, errRestart) {
+					return err
+				} else if err != nil && ctx.Err() == nil {
+					log.Print("Updating didn't work, trying again in an hour: ", err)
+				}
+			}
+		}
 	}
 }
 
