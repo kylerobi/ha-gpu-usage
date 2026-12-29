@@ -28,68 +28,117 @@ On laptops with an NVIDIA GPU that turns itself off, the agent doesn't wake it. 
 
 ## Set up
 
-HACS is built into Home Assistant as the **Marketplace** since 2026.11. GPU Usage needs Home Assistant 2026.12 or newer.
+You need Home Assistant 2026.12 or newer. Do step 1 once, then steps 2 to 5 for each computer.
 
-[![Open this repository in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=kylerobi&repository=ha-gpu-usage&category=integration)
+### 1. Add the integration to Home Assistant
 
-1. Select the button above, or open the **Marketplace**, choose **Custom repositories** from its menu, and add `https://github.com/kylerobi/ha-gpu-usage` as an **Integration**. Install **GPU Usage** and restart Home Assistant.
+HACS is built into Home Assistant as the **Marketplace** since 2026.11.
 
-   To install by hand instead, copy `custom_components/gpu_usage` into the `custom_components` folder in your Home Assistant config folder, then restart.
-2. Go to **Settings > Devices & services > Add integration** and choose **GPU Usage**. Submit the form. It shows the install commands for the agent, and the integration's **Configure** button shows them again.
-3. On each computer, download the agent from the [latest release](https://github.com/kylerobi/ha-gpu-usage/releases/latest) and unpack it:
+1. Open GPU Usage in the Marketplace with this button and install it:
 
-   | Computer | File |
-   | --- | --- |
-   | Linux | `gpu-usage-agent-linux.zip` |
-   | Windows | `gpu-usage-agent-windows.zip` |
-   | Mac with an Apple chip | `gpu-usage-agent-mac-apple-silicon.zip` |
-   | Mac with an Intel chip | `gpu-usage-agent-mac-intel.zip` |
+   [![Open this repository in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=kylerobi&repository=ha-gpu-usage&category=integration)
 
-   For Linux and Windows on ARM, use the files that end in `-arm.zip`.
-4. Open a terminal in that folder and run the install command:
+   Or open the **Marketplace**, choose **Custom repositories** from its menu, and add `https://github.com/kylerobi/ha-gpu-usage` as an **Integration**.
+2. Restart Home Assistant.
+3. Add the integration with this button, then press **Submit**. The address in the window only works after that.
 
-   Linux and Mac:
+   [![Add the integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=gpu_usage)
 
-   ```
-   sudo ./gpu-usage-agent install --url "ADDRESS"
-   ```
+   Or go to **Settings > Devices & services > Add integration** and choose **GPU Usage**.
 
-   Windows, in PowerShell as administrator:
+To install by hand instead, copy `custom_components/gpu_usage` into the `custom_components` folder in your Home Assistant config folder, then continue with the restart.
 
-   ```
-   .\gpu-usage-agent.exe install --url "ADDRESS"
-   ```
+### 2. Copy the install command
 
-The computer appears in Home Assistant within a few seconds. The agent starts with the computer from then on. Linux needs systemd for this.
+In Home Assistant, go to **Settings > Devices & services**, select **GPU Usage**, and select the gear in the **GPU Usage** row. Copy the whole line for the computer's system. It is longer than the box, so triple-click it to select all of it.
 
-On a Mac, if macOS says that it can't check the agent, run `xattr -d com.apple.quarantine gpu-usage-agent` in the same folder first.
+![The window with the install commands, opened with the gear](images/connect-a-computer.png)
 
-## Agent commands
+### 3. Download the agent
 
-| Command | What it does |
+Do this on the computer that has the GPU. If that's a server whose GPU is passed through to a virtual machine, do it in that virtual machine.
+
+**Linux**, in a terminal:
+
+```
+curl -fLO https://github.com/kylerobi/ha-gpu-usage/releases/latest/download/gpu-usage-agent-linux.zip
+unzip gpu-usage-agent-linux.zip
+```
+
+**Windows and Mac:** download the file from the [latest release](https://github.com/kylerobi/ha-gpu-usage/releases/latest) and unpack it.
+
+| Computer | File |
 | --- | --- |
-| `check` | shows the GPUs and their usage now. Use `sudo` on Linux to count every user's programs. |
-| `install --url ADDRESS` | installs, updates or changes the agent |
-| `install --interval 5` | sets the seconds between reports, 2 to 300. The default is 10. |
-| `uninstall` | removes the agent and its settings |
+| Linux | `gpu-usage-agent-linux.zip` |
+| Linux on ARM | `gpu-usage-agent-linux-arm.zip` |
+| Windows | `gpu-usage-agent-windows.zip` |
+| Windows on ARM | `gpu-usage-agent-windows-arm.zip` |
+| Mac with an Apple chip | `gpu-usage-agent-mac-apple-silicon.zip` |
+| Mac with an Intel chip | `gpu-usage-agent-mac-intel.zip` |
 
-### Updates
+### 4. Run the install command
+
+Open a terminal in the folder with the unpacked agent. On Windows, open PowerShell as administrator. On a Mac, run this first, because macOS blocks downloaded programs that it doesn't know:
+
+```
+xattr -d com.apple.quarantine gpu-usage-agent
+```
+
+Then paste the line you copied in step 2 and press Enter. It looks like this, with your own address:
+
+| System | Command |
+| --- | --- |
+| Linux and Mac | `sudo ./gpu-usage-agent install --url "ADDRESS"` |
+| Windows | `.\gpu-usage-agent.exe install --url "ADDRESS"` |
+
+It lists the computer's GPUs and ends with **Installed. The agent is running and starts with this computer.** You can delete the downloaded files after that.
+
+### 5. Check that it works
+
+Open **Settings > Devices & services > GPU Usage** in Home Assistant. The computer is listed there, with one sensor for each GPU. Play a game or a video on it, and the percentage goes up within about 10 seconds. A GPU that nothing uses shows 0%.
+
+If something went wrong, see [If the install doesn't work](#if-the-install-doesnt-work).
+
+## Updates
 
 The agent updates itself. When you update the integration, each agent downloads the same version from this repository's releases within a few minutes and restarts. Agents never go back to an older version. If a new version keeps stopping, the agent returns to the previous one.
 
 Agents from version 0.1.0 can't do this yet. Download the new version and run its `install` command once. It keeps the address, so `--url` isn't needed.
 
-To update an agent by hand instead, run `install --auto-update=false` on that computer.
+To update an agent by hand instead, run `sudo gpu-usage-agent install --auto-update=false` on that computer. On Windows, see [Agent commands](#agent-commands).
 
 ### Betas
 
 To try new versions early, open **GPU Usage** in the Marketplace and choose **Include pre-releases** from its menu. Betas can have bugs. Choose **Exclude pre-releases** to stop getting them.
 
-## If a computer doesn't show up
+## Agent commands
 
-- The install command checks the connection and says what is wrong.
-- The computer must be on your home network. Reports from the internet are refused.
+After the install, run these from any folder. On Linux and Mac, the program is `sudo gpu-usage-agent`, such as `sudo gpu-usage-agent check`. On Windows, it is `& "C:\Program Files\GPU Usage Agent\gpu-usage-agent.exe"` in PowerShell as administrator.
+
+| Command | What it does |
+| --- | --- |
+| `check` | shows the GPUs and their usage now. |
+| `install --url ADDRESS` | installs, updates or changes the agent |
+| `install --interval 5` | sets the seconds between reports, 2 to 300. The default is 10. |
+| `uninstall` | removes the agent and its settings |
+
+## If the install doesn't work
+
+The install command tests the connection first. If it fails, it says why and installs nothing, so you can fix the problem and run it again.
+
+| Message | What to do |
+| --- | --- |
+| Home Assistant doesn't accept this address | Copy the line again with the gear in Home Assistant. Setting up the integration again makes a new address, and the old one stops working. |
+| Can't reach Home Assistant | Replace the part of the address before `/api/webhook/` with the one you use to open Home Assistant at home, such as `http://192.168.1.10:8123`. |
+| Can't reach Home Assistant, "no such host" | Some Linux computers can't find names that end in `.local`. Use Home Assistant's IP address, as above, and reserve that address for it in your router. |
+| The address redirects somewhere else | Start the address with `https://`. |
+| Run this with sudo | Put `sudo` in front of the command. |
+| Open PowerShell or Terminal as administrator | Right-click PowerShell in the Start menu and choose **Run as administrator**. |
+
+- The computer must be on your home network. Reports that come in through a public address, such as `https://home.example.com`, can be refused even if you are at home. Use the local address.
 - Home Assistant's HTTPS certificate must be one that the computer trusts. Otherwise use the `http://` address.
+- If a GPU shows as unknown, run the [`check` command](#agent-commands), which shows what the agent can read.
+- On Linux, install `unzip` with your package manager if it's missing.
 - For the agent's messages, use `journalctl -u gpu-usage-agent` on Linux, `/var/log/gpu-usage-agent.log` on a Mac, and `C:\ProgramData\GPU Usage Agent\agent.log` on Windows.
 
 Sensors become unavailable when a computer is off, asleep or away.
