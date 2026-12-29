@@ -136,12 +136,16 @@ func removeService() error {
 			return err
 		}
 	}
-	// Windows can't delete a program while it runs, such as when it's uninstalled from its own folder
-	if os.Remove(binaryPath()) == nil {
-		os.Remove(filepath.Dir(binaryPath()))
-	} else if _, err := os.Stat(binaryPath()); err == nil {
-		fmt.Println("You can delete this folder now:", filepath.Dir(binaryPath()))
+	// Windows can't delete a program while it runs. The service takes a moment
+	// to end, and this may be the installed program itself.
+	for range 10 {
+		if err := os.Remove(binaryPath()); err == nil || errors.Is(err, os.ErrNotExist) {
+			os.Remove(filepath.Dir(binaryPath()))
+			return nil
+		}
+		time.Sleep(500 * time.Millisecond)
 	}
+	fmt.Println("You can delete this folder now:", filepath.Dir(binaryPath()))
 	return nil
 }
 
