@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "GPU Usage",
+        "description": "Submit this first. Then run the agent's install command on each computer whose GPUs you want to see. You can find these commands again with the integration's **Configure** button.\n\n**Linux and Mac**\n```\n{unix}\n```\n**Windows** (PowerShell as administrator)\n```\n{windows}\n```\nKeep the address private: anyone on your network who has it can send made-up numbers. If it doesn't work from another computer, replace the part before `/api` with the address you use to open Home Assistant there."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Connect a computer",
+        "description": "Run the agent's install command on each computer whose GPUs you want to see.\n\n**Linux and Mac**\n```\n{unix}\n```\n**Windows** (PowerShell as administrator)\n```\n{windows}\n```\nKeep the address private: anyone on your network who has it can send made-up numbers. If it doesn't work from another computer, replace the part before `/api` with the address you use to open Home Assistant there."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "usage": {
+        "name": "{gpu} usage"
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+name: Agent check
+
+# Runs the agent on real Windows and Mac machines. Only by hand, because in
+# private repositories Windows minutes count twice and Mac minutes ten times.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: agent/go.mod
+          cache: false
+      - run: go build -o gpu-usage-agent.exe . && go test .
+      - name: Read the GPUs
+        run: ./gpu-usage-agent.exe check || echo "check failed"
+      - name: Install, report and uninstall
+        run: |
+          cat > ../server.py <<'PY'
+          import http.server
+          class Handler(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  body = self.rfile.read(int(self.headers["Content-Length"]))
+                  with open("reports.txt", "ab") as f:
+                      f.write(body + b"\n")
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(b'{"ok":true}')
+              def log_message(self, *args):
+                  pass
+          http.server.HTTPServer(("127.0.0.1", 8999), Handler).serve_forever()
+          PY
+          python3 ../server.py &
+          server=$!
+          sleep 3
+          admin=sudo
+          [ "$RUNNER_OS" = Windows ] && admin=
+          $admin ./gpu-usage-agent.exe install --url http://127.0.0.1:8999/api/webhook/test --interval 2
+          sleep 8
+          $admin ./gpu-usage-agent.exe uninstall
+          kill $server
+          cat reports.txt
+          # One report comes from the install command, the rest from the service
+          [ "$(wc -l < reports.txt)" -ge 3 ]

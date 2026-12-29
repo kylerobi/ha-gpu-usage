@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "sensor": {
+      "usage": {
+        "default": "mdi:expansion-card"
+      }
+    }
+  }
+}
