@@ -101,7 +101,9 @@ If something went wrong, see [If the install doesn't work](#if-the-install-doesn
 
 ## Updates
 
-The agent updates itself. When you update the integration, each agent downloads the same version from this repository's releases within a few minutes and restarts. Agents never go back to an older version. If a new version keeps stopping, the agent returns to the previous one.
+The agent updates itself. When you update the integration, each agent downloads the same version from this repository's releases within a few minutes and restarts.
+- **If an update doesn't work:** when the new version keeps crashing, the agent switches back to the version it had before and waits for the next one.
+- **If you install an older version of the integration:** the agents keep the newer version they have.
 
 Agents from version 0.1.0 can't do this yet. Download the new version and run its `install` command once. It keeps the address, so `--url` isn't needed.
 
